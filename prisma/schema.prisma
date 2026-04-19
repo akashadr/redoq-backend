@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("CREATOR")
+  createdAt DateTime @default(now())
+
+  contents        Content[]
+  approvalRecords ApprovalRecord[]
+}
+
+model Content {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  title     String
+  body      String
+  status    String   @default("DRAFT")
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  creatorId String @db.ObjectId
+  creator   User   @relation(fields: [creatorId], references: [id])
+
+  parentId String?  @db.ObjectId
+  parent   Content? @relation("SubContent", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subItems Content[] @relation("SubContent")
+
+  approvalRecords ApprovalRecord[]
+}
+
+model ApprovalRecord {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  stage     Int
+  action    String
+  comment   String?
+  version   Int
+  createdAt DateTime @default(now())
+
+  contentId String  @db.ObjectId
+  content   Content @relation(fields: [contentId], references: [id])
+
+  reviewerId String? @db.ObjectId
+  reviewer   User?   @relation(fields: [reviewerId], references: [id])
+}
